@@ -1,0 +1,42 @@
+openapi: 3.0.3
+
+info:
+  title: ProfileService API
+  version: "0.1.0"
+
+servers:
+  - url: /
+
+paths:
+  /health:
+    get:
+      operationId: api.health
+      summary: Check the API and database connection
+      responses:
+        "200":
+          description: API and database are available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Database connection is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - database
+      properties:
+        status:
+          type: string
+          enum: [ok, error]
+        database:
+          type: string
+          enum: [connected, unavailable]
