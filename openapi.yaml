@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: ProfileService API
-  version: "0.1.0"
+  version: "0.2.0"
 
 servers:
   - url: /
@@ -26,7 +26,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
 
+  /auth/check:
+    get:
+      operationId: api.check_auth
+      summary: Check login details
+      security:
+        - basicAuth: []
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Login details are missing or incorrect
+        "503":
+          description: Authenticator service is unavailable
+
 components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+      x-basicInfoFunc: auth.basic_auth
+
   schemas:
     HealthResponse:
       type: object
@@ -40,3 +64,15 @@ components:
         database:
           type: string
           enum: [connected, unavailable]
+
+    AuthResponse:
+      type: object
+      required:
+        - authenticated
+        - email
+      properties:
+        authenticated:
+          type: boolean
+        email:
+          type: string
+          format: email
