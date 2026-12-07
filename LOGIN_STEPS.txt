@@ -1,0 +1,41 @@
+Docker database login setup
+
+1. Copy configure_docker_login.py into your existing ProfileServiceCW2 folder.
+2. SQL Server must be running with mixed authentication and TCP port 1433.
+3. In the project's VS Code terminal, run:
+   .\.venv\Scripts\python.exe configure_docker_login.py
+4. Expected: Docker SQL login ready. Private .env.docker saved.
+   This creates profileservice_api and grants SELECT, INSERT, UPDATE, DELETE
+   and EXECUTE on the CW2 schema. It assigns no server administrator role.
+   Existing application profiles, stored procedures and data remain in place.
+5. The generated database password is kept in the local .env.docker file. The
+   helper checks that Git ignores this file. Keep it private; its contents are
+   unnecessary in screenshots, chat, source control or the assignment report.
+6. If the helper says a login or configuration already exists, it preserves
+   it. Share the status message so we can continue using the existing setup.
+
+After a successful setup, run the image you already built:
+docker run -d --name profileservice-api -p 127.0.0.1:5001:5000 --env-file .env.docker profileservice:0.6.0
+
+Then open http://127.0.0.1:5001/health in your browser.
+Expected: {"database":"connected","status":"ok"}.
+Swagger for the container is http://127.0.0.1:5001/ui/.
+
+A container ID confirms startup was requested; the /health response confirms
+the API can actually query its database. If /health returns 503, we will inspect
+the container logs and connection reachability. If the container name already
+exists, keep that message rather than repeatedly creating containers.
+
+The helper uses Windows authentication for its management connection. Its SQL
+DDL and generated password file are committed together as closely as practical:
+the private credential is saved first, SQL changes commit, then the private
+file is renamed. If SQL setup fails before commit, changes roll back and the
+temporary private file is removed. If final file delivery fails after commit,
+the private pending file is retained so its credential can be recovered.
+
+The code is reviewed against these official references:
+https://learn.microsoft.com/en-us/sql/t-sql/statements/create-login-transact-sql
+https://learn.microsoft.com/en-us/sql/t-sql/statements/grant-schema-permissions-transact-sql
+
+The native login creation and Docker network connection are completed on your
+Windows PC; isolated tests verify the helper's grant/rollback and file handling.

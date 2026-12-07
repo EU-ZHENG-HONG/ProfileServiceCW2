@@ -1,0 +1,77 @@
+ProfileService Docker preparation
+
+This package prepares the API image and an environment-configured database
+connection. Your existing SQL Server database remains on Windows. The SQL
+login and TCP connection must be configured before starting the container.
+
+INSTALL
+1. Extract the ZIP. Open your existing %USERPROFILE%\ProfileServiceCW2 folder.
+2. Copy all package contents into that project folder, including .dockerignore
+   and the sql folder. Replace db.py and merge the sql folders.
+3. Keep app.py, api.py, auth.py, profiles.py, preferences.py, admin_profiles.py
+   and openapi.yaml from your tested 0.6.0 project. The Dockerfile copies them.
+4. Windows development still uses Trusted_Connection when no SQLSERVER_USER
+   or SQLSERVER_PASSWORD environment variables are set. Docker uses a SQL
+   login configured at runtime. The API version remains 0.6.0.
+
+BUILD THE IMAGE FIRST
+In a VS Code terminal in ProfileServiceCW2, run:
+docker build -t profileservice:0.6.0 .
+
+Include the final dot. The first build downloads Python, Python dependencies
+and Microsoft ODBC Driver 18. The two-stage build keeps the C++ compiler out
+of the final image. The API runs as a non-root user through Uvicorn.
+
+This build does not connect to SQL Server. A successful build is the first
+deployment step; it does not establish that the application database is ready.
+
+DATABASE CONNECTION SETUP (NEXT STEP)
+Open sql/15_check_docker_sql_connection.sql in SSMS and execute it. It reads
+the server authentication mode and TCP listener information. It changes no
+settings or data. We use the output to configure the correct SQL connection.
+
+WindowsAuthenticationOnly=1 means SQL logins need mixed authentication enabled.
+WindowsAuthenticationOnly=0 means SQL logins are supported. SQL Server must
+also listen on a reachable TCP port. Docker Desktop's host.docker.internal
+hostname points to the Windows host. Inside a container, localhost refers
+to that container rather than to the Windows SQL Server instance.
+
+The remaining database setup will create a dedicated SQL login with access to
+the CW2 schema. Keep its password in a private .env.docker file. Your existing
+.gitignore ignores .env.* files; the Docker build context also uses an explicit
+allowlist that excludes all credential files. docker.env.example is a blank
+configuration template and contains no working password. The API does not
+store the external Authenticator account passwords in its database.
+
+LOCAL CONTAINER COMMAND AFTER DATABASE SETUP
+After a working .env.docker file has been configured, run this ONCE:
+docker run -d --name profileservice-api -p 127.0.0.1:5001:5000 --env-file .env.docker profileservice:0.6.0
+
+The Docker API is then at http://127.0.0.1:5001/ui/ and its health endpoint is
+http://127.0.0.1:5001/health. Port 5001 keeps it separate from the Windows API
+that you have been running on port 5000. Container health checks use /health,
+including a real database query. Until the SQL connection is configured, that
+endpoint will return 503. A Swagger page alone is not database-run evidence.
+
+LATER: DOCKER HUB
+After a successful container run, use your own Docker Hub username:
+docker login
+docker tag profileservice:0.6.0 YOUR_DOCKERHUB_USERNAME/profileservice:0.6.0
+docker push YOUR_DOCKERHUB_USERNAME/profileservice:0.6.0
+
+The tagged image must then be pulled and run from Docker Hub for the assignment
+evidence. The runtime still requires a working SQL Server, schema and private
+database credentials. We will record the actual image name for the report.
+
+VERIFICATION SCOPE
+The database adapter is checked with isolated connection fixtures for Windows
+fallback, SQL login, missing settings, connection-string quoting and port input.
+The deployment files have been reviewed against the official driver and Docker
+networking documentation. This assistant environment has no Docker CLI/daemon;
+the actual image build and container/database run are verified on your PC.
+The earlier API route source files are unchanged by this package.
+
+REFERENCES
+https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server
+https://docs.docker.com/desktop/features/networking/
+https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/change-server-authentication-mode

@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!requirements-docker.txt
+!app.py
+!api.py
+!auth.py
+!db.py
+!profiles.py
+!preferences.py
+!admin_profiles.py
+!openapi.yaml
