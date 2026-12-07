@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: ProfileService API
-  version: "0.2.0"
+  version: "0.3.0"
 
 servers:
   - url: /
@@ -44,6 +44,68 @@ paths:
         "503":
           description: Authenticator service is unavailable
 
+  /profiles:
+    post:
+      operationId: profiles.create_profile
+      summary: Create my profile using only a username
+      description: >-
+        Email comes from the verified login. SQL generates the UserID and
+        supplies the default Location and Member role. Each login can have
+        one profile.
+      security:
+        - basicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProfileRequest"
+      responses:
+        "201":
+          description: Profile created
+          headers:
+            Location:
+              description: URL for reading the authenticated user's profile
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          description: Username or request body is invalid
+        "401":
+          description: Login details are missing or incorrect
+        "409":
+          description: This login already has a profile
+        "500":
+          description: Profile could not be created
+        "503":
+          description: Authenticator or profile service is unavailable
+
+  /profiles/me:
+    get:
+      operationId: profiles.get_my_profile
+      summary: View my profile
+      description: Returns the profile linked to the verified login email.
+      security:
+        - basicAuth: []
+      responses:
+        "200":
+          description: The authenticated user's profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          description: Login details are missing or incorrect
+        "404":
+          description: This login does not have a profile
+        "500":
+          description: Profile could not be loaded
+        "503":
+          description: Authenticator or profile service is unavailable
+
 components:
   securitySchemes:
     basicAuth:
@@ -76,3 +138,41 @@ components:
         email:
           type: string
           format: email
+
+    CreateProfileRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Grace
+
+    Profile:
+      type: object
+      required:
+        - UserID
+        - Username
+        - Email
+        - Location
+        - Role
+      properties:
+        UserID:
+          type: string
+          maxLength: 10
+        Username:
+          type: string
+          maxLength: 50
+        Email:
+          type: string
+          format: email
+          nullable: true
+        Location:
+          type: string
+          maxLength: 100
+        Role:
+          type: string
+          enum: [Member, Admin]
