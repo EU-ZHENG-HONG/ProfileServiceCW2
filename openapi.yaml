@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: ProfileService API
-  version: 0.5.0
+  version: 0.6.0
 servers:
 - url: /
 paths:
@@ -289,6 +289,275 @@ paths:
           description: Authenticator or profile service is unavailable
         '404':
           description: This login does not have a profile
+  /admin/profiles:
+    get:
+      tags:
+      - Administrator
+      operationId: admin_profiles.list_profiles
+      summary: List user profiles (Admin only)
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Administrator request completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileList'
+        '400':
+          description: Request parameters or body are invalid
+        '401':
+          description: Login details are missing or incorrect
+        '403':
+          description: The authenticated account has no local Admin role
+        '500':
+          description: Administrator request could not be completed
+        '503':
+          description: Authenticator or profile service is unavailable
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+  /admin/profiles/{user_id}:
+    get:
+      tags:
+      - Administrator
+      operationId: admin_profiles.get_profile
+      summary: View a selected user profile (Admin only)
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Administrator request completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: Request parameters or body are invalid
+        '401':
+          description: Login details are missing or incorrect
+        '403':
+          description: The authenticated account has no local Admin role
+        '500':
+          description: Administrator request could not be completed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: The selected target profile does not exist
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        description: Exact UserID of the target profile, from an administrator profile listing.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 10
+        example: P000000002
+    patch:
+      tags:
+      - Administrator
+      operationId: admin_profiles.update_profile
+      summary: Update a selected profile (Admin only)
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Administrator request completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: Request parameters or body are invalid
+        '401':
+          description: Login details are missing or incorrect
+        '403':
+          description: The authenticated account has no local Admin role
+        '500':
+          description: Administrator request could not be completed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: The selected target profile does not exist
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        description: Exact UserID of the target profile, from an administrator profile listing.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 10
+        example: P000000002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      description: Updates username and/or location. UserID, authenticated email and stored role are preserved.
+        Roles are provisioned by the trusted database owner.
+    delete:
+      tags:
+      - Administrator
+      operationId: admin_profiles.delete_profile
+      summary: Delete a selected profile and its related data (Admin only)
+      security:
+      - basicAuth: []
+      responses:
+        '204':
+          description: Administrator request completed; no response body
+        '400':
+          description: Request parameters or body are invalid
+        '401':
+          description: Login details are missing or incorrect
+        '403':
+          description: The authenticated account has no local Admin role
+        '500':
+          description: Administrator request could not be completed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: The selected target profile does not exist
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        description: Exact UserID of the target profile, from an administrator profile listing.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 10
+        example: P000000002
+      description: Calls CW2.DeleteUser for the selected UserID, removing its profile, activity links,
+        privacy settings and user logs.
+  /admin/profiles/{user_id}/preferences:
+    get:
+      tags:
+      - Administrator
+      operationId: admin_profiles.get_preferences
+      summary: View a selected user's saved preferences (Admin only)
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Administrator request completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          description: Request parameters or body are invalid
+        '401':
+          description: Login details are missing or incorrect
+        '403':
+          description: The authenticated account has no local Admin role
+        '500':
+          description: Administrator request could not be completed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: The selected target profile does not exist
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        description: Exact UserID of the target profile, from an administrator profile listing.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 10
+        example: P000000002
+    put:
+      tags:
+      - Administrator
+      operationId: admin_profiles.replace_preferences
+      summary: Replace a selected user's preferences (Admin only)
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Administrator request completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          description: Request parameters or body are invalid
+        '401':
+          description: Login details are missing or incorrect
+        '403':
+          description: The authenticated account has no local Admin role
+        '500':
+          description: Administrator request could not be completed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: The selected target profile does not exist
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        description: Exact UserID of the target profile, from an administrator profile listing.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 10
+        example: P000000002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplacePreferencesRequest'
+      description: Supply both complete lists. Their contents replace the selected profile's earlier settings
+        in one transaction.
+    delete:
+      tags:
+      - Administrator
+      operationId: admin_profiles.delete_preferences
+      summary: Clear a selected user's preferences (Admin only)
+      security:
+      - basicAuth: []
+      responses:
+        '204':
+          description: Administrator request completed; no response body
+        '400':
+          description: Request parameters or body are invalid
+        '401':
+          description: Login details are missing or incorrect
+        '403':
+          description: The authenticated account has no local Admin role
+        '500':
+          description: Administrator request could not be completed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: The selected target profile does not exist
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        description: Exact UserID of the target profile, from an administrator profile listing.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 10
+        example: P000000002
+      description: Clears activity links and privacy settings while keeping the selected profile and its
+        creation log.
 components:
   securitySchemes:
     basicAuth:
@@ -496,3 +765,7 @@ components:
           example:
           - category_id: C01
             privacy_level_id: P02
+    ProfileList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Profile'
