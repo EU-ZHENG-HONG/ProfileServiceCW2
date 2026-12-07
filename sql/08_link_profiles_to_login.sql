@@ -1,0 +1,51 @@
+USE [ProfileServiceDB_New];
+GO
+
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
+IF COL_LENGTH(N'CW2.[USER]', N'Email') IS NULL
+BEGIN
+    ALTER TABLE CW2.[USER] ADD Email VARCHAR(254) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'CW2.[USER]')
+      AND name = N'UX_CW2_USER_Email'
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_CW2_USER_Email
+        ON CW2.[USER] (Email)
+        WHERE Email IS NOT NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.sequences
+    WHERE schema_id = SCHEMA_ID(N'CW2')
+      AND name = N'ProfileUserIdSeq'
+)
+BEGIN
+    EXEC(N'
+        CREATE SEQUENCE CW2.ProfileUserIdSeq
+        AS INT
+        START WITH 1
+        INCREMENT BY 1
+        MINVALUE 1
+        MAXVALUE 999999999
+        NO CYCLE;
+    ');
+END;
+GO
+
+SELECT UserID, Username, Email, Location, Role
+FROM CW2.[USER]
+ORDER BY UserID;

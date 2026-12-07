@@ -1,67 +1,60 @@
 openapi: 3.0.3
-
 info:
   title: ProfileService API
-  version: "0.3.0"
-
+  version: 0.4.0
 servers:
-  - url: /
-
+- url: /
 paths:
   /health:
     get:
       operationId: api.health
       summary: Check the API and database connection
       responses:
-        "200":
+        '200':
           description: API and database are available
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthResponse"
-        "503":
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
           description: Database connection is unavailable
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HealthResponse"
-
+                $ref: '#/components/schemas/HealthResponse'
   /auth/check:
     get:
       operationId: api.check_auth
       summary: Check login details
       security:
-        - basicAuth: []
+      - basicAuth: []
       responses:
-        "200":
+        '200':
           description: Login successful
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
-        "401":
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
           description: Login details are missing or incorrect
-        "503":
+        '503':
           description: Authenticator service is unavailable
-
   /profiles:
     post:
       operationId: profiles.create_profile
       summary: Create my profile using only a username
-      description: >-
-        Email comes from the verified login. SQL generates the UserID and
-        supplies the default Location and Member role. Each login can have
-        one profile.
+      description: Email comes from the verified login. SQL generates the UserID and supplies the
+        default Location and Member role. Each login can have one profile.
       security:
-        - basicAuth: []
+      - basicAuth: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateProfileRequest"
+              $ref: '#/components/schemas/CreateProfileRequest'
       responses:
-        "201":
+        '201':
           description: Profile created
           headers:
             Location:
@@ -71,94 +64,140 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Profile"
-        "400":
+                $ref: '#/components/schemas/Profile'
+        '400':
           description: Username or request body is invalid
-        "401":
+        '401':
           description: Login details are missing or incorrect
-        "409":
+        '409':
           description: This login already has a profile
-        "500":
+        '500':
           description: Profile could not be created
-        "503":
+        '503':
           description: Authenticator or profile service is unavailable
-
   /profiles/me:
     get:
       operationId: profiles.get_my_profile
       summary: View my profile
       description: Returns the profile linked to the verified login email.
       security:
-        - basicAuth: []
+      - basicAuth: []
       responses:
-        "200":
+        '200':
           description: The authenticated user's profile
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Profile"
-        "401":
+                $ref: '#/components/schemas/Profile'
+        '401':
           description: Login details are missing or incorrect
-        "404":
+        '404':
           description: This login does not have a profile
-        "500":
+        '500':
           description: Profile could not be loaded
-        "503":
+        '503':
           description: Authenticator or profile service is unavailable
-
+    patch:
+      operationId: profiles.update_my_profile
+      summary: Update my username or location
+      description: Only the profile linked to the verified login is changed. UserID, Email and Role
+        are preserved.
+      security:
+      - basicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          description: Request body is invalid
+        '401':
+          description: Login details are missing or incorrect
+        '404':
+          description: This login does not have a profile
+        '500':
+          description: Profile could not be updated
+        '503':
+          description: Authenticator or profile service is unavailable
+    delete:
+      operationId: profiles.delete_my_profile
+      summary: Delete my profile and its related data
+      description: Deletes the profile linked to the verified login together with its activity links,
+        privacy settings and user logs.
+      security:
+      - basicAuth: []
+      responses:
+        '204':
+          description: Profile and related data deleted; no response body
+        '401':
+          description: Login details are missing or incorrect
+        '404':
+          description: This login does not have a profile
+        '500':
+          description: Profile could not be deleted
+        '503':
+          description: Authenticator or profile service is unavailable
 components:
   securitySchemes:
     basicAuth:
       type: http
       scheme: basic
       x-basicInfoFunc: auth.basic_auth
-
   schemas:
     HealthResponse:
       type: object
       required:
-        - status
-        - database
+      - status
+      - database
       properties:
         status:
           type: string
-          enum: [ok, error]
+          enum:
+          - ok
+          - error
         database:
           type: string
-          enum: [connected, unavailable]
-
+          enum:
+          - connected
+          - unavailable
     AuthResponse:
       type: object
       required:
-        - authenticated
-        - email
+      - authenticated
+      - email
       properties:
         authenticated:
           type: boolean
         email:
           type: string
           format: email
-
     CreateProfileRequest:
       type: object
       additionalProperties: false
       required:
-        - username
+      - username
       properties:
         username:
           type: string
           minLength: 1
           maxLength: 50
           example: Grace
-
     Profile:
       type: object
       required:
-        - UserID
-        - Username
-        - Email
-        - Location
-        - Role
+      - UserID
+      - Username
+      - Email
+      - Location
+      - Role
       properties:
         UserID:
           type: string
@@ -175,4 +214,21 @@ components:
           maxLength: 100
         Role:
           type: string
-          enum: [Member, Admin]
+          enum:
+          - Member
+          - Admin
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: GraceUpdated
+        location:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Johor
