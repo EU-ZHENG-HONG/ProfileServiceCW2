@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: ProfileService API
-  version: 0.4.0
+  version: 0.5.0
 servers:
 - url: /
 paths:
@@ -43,8 +43,8 @@ paths:
     post:
       operationId: profiles.create_profile
       summary: Create my profile using only a username
-      description: Email comes from the verified login. SQL generates the UserID and supplies the
-        default Location and Member role. Each login can have one profile.
+      description: Email comes from the verified login. SQL generates the UserID and supplies the default
+        Location and Member role. Each login can have one profile.
       security:
       - basicAuth: []
       requestBody:
@@ -100,8 +100,8 @@ paths:
     patch:
       operationId: profiles.update_my_profile
       summary: Update my username or location
-      description: Only the profile linked to the verified login is changed. UserID, Email and Role
-        are preserved.
+      description: Only the profile linked to the verified login is changed. UserID, Email and Role are
+        preserved.
       security:
       - basicAuth: []
       requestBody:
@@ -145,6 +145,150 @@ paths:
           description: Profile could not be deleted
         '503':
           description: Authenticator or profile service is unavailable
+  /activities:
+    get:
+      tags:
+      - Preferences
+      operationId: preferences.list_activities
+      summary: List available preferred activities
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Available choices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityChoice'
+        '401':
+          description: Login details are missing or incorrect
+        '500':
+          description: Preferences could not be processed
+        '503':
+          description: Authenticator or profile service is unavailable
+  /privacy-categories:
+    get:
+      tags:
+      - Preferences
+      operationId: preferences.list_privacy_categories
+      summary: List available privacy categories
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Available choices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PrivacyCategoryChoice'
+        '401':
+          description: Login details are missing or incorrect
+        '500':
+          description: Preferences could not be processed
+        '503':
+          description: Authenticator or profile service is unavailable
+  /privacy-levels:
+    get:
+      tags:
+      - Preferences
+      operationId: preferences.list_privacy_levels
+      summary: List available privacy levels
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Available choices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PrivacyLevelChoice'
+        '401':
+          description: Login details are missing or incorrect
+        '500':
+          description: Preferences could not be processed
+        '503':
+          description: Authenticator or profile service is unavailable
+  /profiles/me/preferences:
+    get:
+      tags:
+      - Preferences
+      operationId: preferences.get_my_preferences
+      summary: View my preferred activities and saved privacy settings
+      description: Returns the saved settings for the verified account. Empty lists mean no settings have
+        been saved.
+      security:
+      - basicAuth: []
+      responses:
+        '200':
+          description: Saved preferences
+          content:
+            application/json:
+              schema: &id001
+                $ref: '#/components/schemas/Preferences'
+        '401':
+          description: Login details are missing or incorrect
+        '500':
+          description: Preferences could not be processed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: This login does not have a profile
+    put:
+      tags:
+      - Preferences
+      operationId: preferences.replace_my_preferences
+      summary: Replace my activity and privacy preferences
+      description: Supply both complete lists. Unlisted previous choices are removed. Empty lists clear
+        the corresponding choices. All IDs must come from the available-choice endpoints. Each category
+        may appear only once. Profile ID, email and role stay unchanged.
+      security:
+      - basicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplacePreferencesRequest'
+      responses:
+        '200':
+          description: Preferences saved together
+          content:
+            application/json:
+              schema: *id001
+        '401':
+          description: Login details are missing or incorrect
+        '500':
+          description: Preferences could not be processed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: This login does not have a profile
+        '400':
+          description: Body, duplicate choices or preference IDs are invalid
+    delete:
+      tags:
+      - Preferences
+      operationId: preferences.delete_my_preferences
+      summary: Clear my preferences while keeping my profile
+      security:
+      - basicAuth: []
+      responses:
+        '204':
+          description: Both preference lists cleared; no response body
+        '401':
+          description: Login details are missing or incorrect
+        '500':
+          description: Preferences could not be processed
+        '503':
+          description: Authenticator or profile service is unavailable
+        '404':
+          description: This login does not have a profile
 components:
   securitySchemes:
     basicAuth:
@@ -232,3 +376,123 @@ components:
           minLength: 1
           maxLength: 100
           example: Johor
+    ActivityChoice:
+      type: object
+      additionalProperties: false
+      required:
+      - ActivityID
+      - ActivityName
+      properties:
+        ActivityID:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: A01
+        ActivityName:
+          type: string
+          maxLength: 50
+          example: Running
+    PrivacyCategoryChoice:
+      type: object
+      additionalProperties: false
+      required:
+      - CategoryID
+      - CategoryName
+      properties:
+        CategoryID: &id002
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: C01
+        CategoryName: &id003
+          type: string
+          maxLength: 50
+          example: Maps
+    PrivacyLevelChoice:
+      type: object
+      additionalProperties: false
+      required:
+      - PrivacyLevelID
+      - LevelName
+      properties:
+        PrivacyLevelID: &id004
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: P02
+        LevelName: &id005
+          type: string
+          maxLength: 30
+          example: Only Me
+    SavedPrivacySetting:
+      type: object
+      additionalProperties: false
+      required:
+      - CategoryID
+      - CategoryName
+      - PrivacyLevelID
+      - LevelName
+      properties:
+        CategoryID: *id002
+        CategoryName: *id003
+        PrivacyLevelID: *id004
+        LevelName: *id005
+    Preferences:
+      type: object
+      additionalProperties: false
+      required:
+      - activities
+      - privacy
+      properties:
+        activities:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityChoice'
+        privacy:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedPrivacySetting'
+    PrivacySettingRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - category_id
+      - privacy_level_id
+      properties:
+        category_id:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: C01
+        privacy_level_id:
+          type: string
+          minLength: 1
+          maxLength: 10
+          example: P02
+    ReplacePreferencesRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - activity_ids
+      - privacy_settings
+      properties:
+        activity_ids:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+            maxLength: 10
+            example: A01
+          example:
+          - A01
+          - A02
+        privacy_settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrivacySettingRequest'
+          maxItems: 100
+          example:
+          - category_id: C01
+            privacy_level_id: P02
