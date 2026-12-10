@@ -10,6 +10,18 @@ Swagger UI documents the API and allows requests to be executed.
 - Image page: https://hub.docker.com/r/euzhenghong/profileservice
 - Published digest: `sha256:04bd6773b69637911a19c2d02098f094e8ba1d8b74a41ac70057c7600430d1e3`
 
+## Files for running and marking the project
+
+| File | What it provides |
+| --- | --- |
+| [docker-compose.yaml](docker-compose.yaml) | Starts the published API image with the private database settings on port 5003. |
+| [sql/01_database_with_demo_rows.sql](sql/01_database_with_demo_rows.sql) | Creates the database, all seven CW2 tables, stored objects and demonstration rows. Run this complete file once on a fresh installation. |
+| [sql/00_current_cw2.sql](sql/00_current_cw2.sql) | The original exported schema and public activity/privacy choices, without profile rows. This is an alternative setup source, not an extra script to run after `01`. |
+
+SQL Server runs on the Windows host. Compose starts the API container; it does
+not install SQL Server. The fresh setup script and the private SQL login steps
+below prepare that separate database connection.
+
 ## Requirements
 
 - Python 3.13 and Git for local Windows development.
@@ -39,19 +51,45 @@ environment. Use an environment with these dependencies installed.
 **Keep an existing working database unchanged.** These instructions are for a
 fresh installation, not an upgrade or restore over existing coursework data.
 
-1. In SQL Server Management Studio, create an empty database named
-   `ProfileServiceDB_New`.
-2. Select that database and open `sql/00_current_cw2.sql`. Execute the complete
-   file once. It creates the CW2 schema, seven tables, constraints, indexes,
-   sequence, stored procedures, view, trigger and public catalogue rows.
-3. The script refuses to run if CW2 objects already exist. It uses a guarded
-   transaction and does not drop or overwrite existing tables.
+1. In SQL Server Management Studio, connect using an account allowed to create
+   databases and CW2 objects. Open `sql/01_database_with_demo_rows.sql`.
+2. Execute the complete file once. It creates `ProfileServiceDB_New` if needed,
+   then the CW2 schema, seven tables, constraints, indexes, sequence, stored
+   procedures, view, trigger and rows.
+3. If CW2 objects already exist, setup stops without replacing them or their
+   data. Do not run this file to add samples to a working database.
 
-The setup file is generated from the working project database using
-`export_cw2_sql.py`. It includes the current nullable `Email` column and its
-filtered unique index. It omits profile rows, saved preferences, log rows,
-server logins and credentials. User ID and log ID generation starts afresh.
-Create new profiles through the authenticated API after installation.
+The table definitions, stored objects and public catalogue choices are taken
+from the existing `sql/00_current_cw2.sql` export. The new script also creates
+**demonstration data** for Grace, Tim and Ada, activity choices and privacy
+choices. These are new samples for marking, not copies of live user records.
+The insert trigger creates three matching `USER_LOG` rows. Locations use the
+default `Not set`, and sample privacy choices use `Only Me`.
+
+Expected row counts after a successful fresh setup:
+
+| Table | Rows |
+| --- | ---: |
+| USER | 3 |
+| ACTIVITY | 5 |
+| USER_ACTIVITY | 4 |
+| PRIVACY_CATEGORY | 7 |
+| PRIVACY_LEVEL | 5 |
+| USER_PRIVACY | 4 |
+| USER_LOG | 3 |
+
+The script displays these counts at the end. Grace and Ada are Members; Tim
+is Admin for the coursework demonstration. The sequence creates IDs for these
+three profiles and continues with the next value for future API requests.
+The supplied accounts already have profiles, so use `GET /profiles/me` first;
+`POST /profiles` for one of these accounts correctly returns `409` until that
+profile is deleted. Use the Authenticator passwords supplied in the brief.
+No passwords or SQL logins are stored in this setup file.
+
+If an installation should start without demo profiles, create an empty
+`ProfileServiceDB_New`, select it and run `sql/00_current_cw2.sql` instead.
+That original export contains the same schema and public choices but omits
+profile, preference and log rows. Choose one setup file; do not run both.
 
 To regenerate the setup file on the original Windows development machine:
 
@@ -66,7 +104,9 @@ instance, pass `--server 'localhost\YOUR_INSTANCE'`.
 
 Other numbered SQL files record earlier migrations, preparation and checks.
 Do not run every SQL file in order after a fresh installation. Files describing
-delete tests can change test data. `00_current_cw2.sql` is the fresh setup source.
+delete tests can change test data. `01_database_with_demo_rows.sql` is the
+complete fresh setup with samples; `00_current_cw2.sql` is the alternative
+without demo profiles. Regenerating `00` does not regenerate the sample file.
 
 ## Run locally on Windows
 
@@ -103,13 +143,43 @@ New profiles receive the local `Member` role. Members can manage their own
 profile and preferences. Administrator routes check the caller's role stored in
 CW2; callers cannot assign themselves `Admin` through a request body.
 
-For the coursework administrator demonstration, first create Tim's profile by
-authorizing as Tim and calling `POST /profiles`. Then the trusted database owner
-may execute `sql/12_set_demo_admin.sql` in SSMS. This is a local administrative
-setup action; it promotes Tim's existing profile. A fresh database starts with
-no administrator profile. The API does not hardcode Tim's email as an admin.
+`01_database_with_demo_rows.sql` provisions Tim as Admin through the trusted
+database setup script. When using the original `00_current_cw2.sql` instead,
+there are no profiles initially: authorize as Tim and call `POST /profiles`,
+then the trusted database owner may execute `sql/12_set_demo_admin.sql` in SSMS.
+This promotes Tim's existing profile. The API does not hardcode Tim's email as
+an admin, and request bodies cannot set a role.
 
-## Run the published image with Docker Desktop
+## Run with Docker Compose
+
+Keep Docker Desktop and the Windows SQL Server service running. The database
+must be set up first, as described above. A working `.env.docker` must be in
+the project folder. Keep an existing working file; do not create the login again.
+If this is a fresh machine, follow the SQL login steps in the next section.
+
+From the folder containing `docker-compose.yaml`, run:
+
+```powershell
+docker compose up -d
+```
+
+Compose uses `euzhenghong/profileservice:0.6.0` and downloads it if necessary.
+It loads the database settings from the private `.env.docker` file and uses
+the health check already present in the image. No rebuild is needed for this
+Compose file or the new SQL setup script.
+
+- Swagger UI: http://127.0.0.1:5003/ui/
+- Health: http://127.0.0.1:5003/health
+- Status: `docker compose ps`
+- Logs: `docker compose logs api`
+- Stop and remove this Compose container: `docker compose down`
+
+Port 5003 keeps this container separate from the earlier examples on 5001 and
+5002. Stopping the Compose container does not remove the database on Windows.
+If `.env.docker` is missing, startup stops: prepare the private SQL login first.
+Never upload `.env.docker` to GitHub or include it in a submission ZIP.
+
+## SQL login setup and running Docker without Compose
 
 SQL Server must accept SQL logins and listen on a TCP port reachable from Docker
 Desktop. This project uses TCP **1433** and mixed SQL Server/Windows

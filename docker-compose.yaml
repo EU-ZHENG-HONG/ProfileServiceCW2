@@ -1,0 +1,19 @@
+# ProfileService CW2 - run from the folder containing this file.
+# Requires Docker Desktop and the existing SQL Server database on Windows.
+# Keep the working .env.docker in this folder; do not upload it to GitHub.
+# Start: docker compose up -d
+# Stop:  docker compose down
+# Swagger: http://127.0.0.1:5003/ui/
+# Health:  http://127.0.0.1:5003/health
+
+name: profileservicecw2
+
+services:
+  api:
+    image: euzhenghong/profileservice:0.6.0
+    env_file:
+      - .env.docker
+    ports:
+      - "127.0.0.1:5003:5000"
+    restart: unless-stopped
+    # Uses the /health check already included in the image's Dockerfile.
